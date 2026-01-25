@@ -1,0 +1,60 @@
+# Nombre del workflow (aparece en la pestaña Actions de GitHub)
+name: Deploy Frontend
+
+# Evento que dispara el pipeline
+on:
+  push:
+    branches:
+      - master   # Se ejecuta cada vez que hay un push a la rama master
+
+jobs:
+  build:
+    # Máquina virtual donde corre el pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      # Paso 1: clona el repositorio en el runner
+      - uses: actions/checkout@v3
+
+      # Paso 2: login en Docker Hub usando secrets
+      # Permite hacer docker build y docker push si fuera necesario
+      - run: docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
+
+      # Paso 3: construir la imagen Docker para testing
+      # Usa Dockerfile.dev (entorno de desarrollo/testing)
+      - run: docker build -t cygnetops/react-test -f Dockerfile.dev .
+
+      # Paso 4: ejecutar los tests dentro del contenedor
+      # CI=true fuerza a que npm test termine y no quede en modo interactivo
+      - run: docker run -e CI=true cygnetops/react-test npm test
+
+      # Paso 5: crear un zip con el proyecto para desplegar en AWS Elastic Beanstalk
+      # Se excluyen archivos de Git
+      - name: Generate deployment package
+        run: zip -r deploy.zip . -x '*.git*'
+
+      # Paso 6: desplegar el paquete en AWS Elastic Beanstalk
+      - name: Deploy to EB
+        uses: einaregilsson/beanstalk-deploy@v21
+        with:
+          # Credenciales de AWS (desde GitHub Secrets)
+          aws_access_key: ${{ secrets.AWS_ACCESS_KEY }}
+          aws_secret_key: ${{ secrets.AWS_SECRET_KEY }}
+
+          # Nombre de la aplicación en Elastic Beanstalk
+          application_name: docker-gh
+
+          # Nombre del environment en Elastic Beanstalk
+          environment_name: Dockergh-env
+
+          # Bucket S3 que usa Elastic Beanstalk
+          existing_bucket_name: elasticbeanstalk-us-east-1-923445559289
+
+          # Región de AWS
+          region: us-east-1
+
+          # Versión del deploy (usa el hash del commit)
+          version_label: ${{ github.sha }}
+
+          # Archivo que se va a desplegar
+          deployment_package: deploy.zip
