@@ -42,16 +42,16 @@ jobs:
           aws_secret_key: ${{ secrets.AWS_SECRET_KEY }}
 
           # Nombre de la aplicación en Elastic Beanstalk
-          application_name: docker-gh
+          application_name: frontend
 
           # Nombre del environment en Elastic Beanstalk
-          environment_name: Dockergh-env
+          environment_name: Frontend-env
 
           # Bucket S3 que usa Elastic Beanstalk
-          existing_bucket_name: elasticbeanstalk-us-east-1-923445559289
+          existing_bucket_name: elasticbeanstalk-us-east-2-851334203913
 
           # Región de AWS
-          region: us-east-1
+          region: us-east-2
 
           # Versión del deploy (usa el hash del commit)
           version_label: ${{ github.sha }}
